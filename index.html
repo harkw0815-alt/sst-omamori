@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>きもちのステップ 〜小学生のSSTトレーニング〜</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF (Canvas画像から日本語文字化けなしのPDFを生成) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Google Fonts: 小学生にも読みやすい丸ゴシック -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ベースフォント・タブレット向け操作性向上 */
+    html, body {
+      font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+      background-color: #f0fdfa;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+    /* 印刷用スタイル（先生向け：A5サイズに収まる切り取り線付きカード） */
+    @media print {
+      @page {
+        size: A5 portrait;
+        margin: 6mm;
+      }
+      .no-print, .screen-only {
+        display: none !important;
+      }
+      body {
+        background-color: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printArea {
+        display: block !important;
+        padding: 0 !important;
+      }
+      .print-cut-card {
+        width: 134mm;
+        max-width: 100%;
+        min-height: 192mm;
+        margin: 0 auto 10mm auto;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        page-break-after: always;
+        border: 2.5px dashed #94a3b8 !important;
+        border-radius: 16px;
+        padding: 14px;
+        background: #ffffff !important;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .print-cut-card:last-child {
+        page-break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 sm:pb-28">
+
+  <!-- ==================== 印刷専用コンテナ（通常時は非表示・先生用印刷レイアウト） ==================== -->
+  <div id="printArea" class="hidden p-4 bg-white text-slate-800"></div>
+
+  <!-- ==================== ヘッダー（タブレット向けスリム設計） ==================== -->
+  <header class="screen-only bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-30 no-print border-b-2 border-teal-100">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-2">
+      <!-- アプリタイトル -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-teal-500 text-white flex items-center justify-center text-2xl shadow-sm shrink-0">
+          🌱
+        </div>
+        <div class="truncate">
+          <h1 class="text-lg sm:text-xl font-extrabold text-teal-900 leading-tight truncate" data-i18n="appTitle">
+            きもちのステップ
+          </h1>
+          <p class="text-xs font-bold text-teal-600 hidden sm:block" data-i18n="appSub">
+            小学生のSST・こころのれんしゅう
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側コントロール：深呼吸 ＆ ひらがな/漢字切替 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openBreathModal()"
+          class="btn-push min-h-[44px] px-3.5 sm:px-4 py-2 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold text-sm sm:text-base border-2 border-b-4 border-sky-300 flex items-center gap-1.5">
+          <span>🫧</span><span data-i18n="breathBtn">しんこきゅう</span>
+        </button>
+        <button id="langToggleBtn" onclick="toggleLang()"
+          class="btn-push min-h-[44px] px-3.5 sm:px-4 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-sm sm:text-base border-2 border-b-4 border-amber-300">
+          漢字あり
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="screen-only flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- ============================================================
+         TAB 1: きもちをしる（左：カード一覧 / 右：説明＆メーター）
+         ============================================================ -->
+    <section id="tab1View" class="space-y-5">
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-teal-100 shadow-sm flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-teal-900" data-i18n="t1Title">
+            いろんな きもちを しろう
+          </h2>
+          <p class="text-sm sm:text-base font-bold text-slate-600 mt-0.5" data-i18n="t1Desc">
+            えを タップすると、どんな きもちか わかるよ！
+          </p>
+        </div>
+        <button onclick="speakCurrentTabIntro(1)"
+          class="btn-push w-12 h-12 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-2xl flex items-center justify-center shrink-0"
+          aria-label="よみあげ">🔊</button>
+      </div>
+
+      <!-- タブレット横画面で2カラム表示 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- 左：感情カード一覧 -->
+        <div id="emotionGrid" class="lg:col-span-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-3.5"></div>
+
+        <!-- 右：選んだ感情のくわしい説明＆きもちメーター体験 -->
+        <div id="emotionDetailPanel" class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 border-2 border-teal-200 shadow-sm"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 2: SSTれんしゅう（場面えらび → 4ステップウィザード）
+         ============================================================ -->
+    <section id="tab2View" class="hidden space-y-5">
+      <!-- 場面選択画面 -->
+      <div id="sstSceneSelectView" class="space-y-5">
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-teal-100 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-teal-900" data-i18n="t2Title">
+              こんなとき どうする？（SSTれんしゅう）
+            </h2>
+            <p class="text-sm sm:text-base font-bold text-slate-600 mt-0.5" data-i18n="t2Desc">
+              れんしゅうしたい ばめんを 1つ タップしてね！
+            </p>
+          </div>
+          <button onclick="speakCurrentTabIntro(2)"
+            class="btn-push w-12 h-12 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-2xl flex items-center justify-center shrink-0"
+            aria-label="よみあげ">🔊</button>
+        </div>
+
+        <!-- 最大3列の場面カードグリッド -->
+        <div id="sceneGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- SSTウィザード画面 -->
+      <div id="sstWizardView" class="hidden max-w-4xl mx-auto space-y-4">
+        <!-- 上部バー：もどる ＆ ステップ進捗 -->
+        <div class="bg-white rounded-3xl p-3.5 sm:p-4 border-2 border-teal-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <button onclick="exitSstWizard()"
+            class="btn-push min-h-[46px] px-4 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm sm:text-base border-2 border-b-4 border-slate-300">
+            ⬅️ <span data-i18n="backToScenes">ばめんえらびに もどる</span>
+          </button>
+          <div id="wizardProgress" class="flex items-center gap-2"></div>
+        </div>
+
+        <!-- 選択中の場面バナー -->
+        <div id="wizardSceneBanner" class="bg-amber-50 rounded-3xl p-4 sm:p-5 border-2 border-amber-200 flex items-center gap-4"></div>
+
+        <!-- 各ステップのメインカード -->
+        <div id="wizardStepCard" class="bg-white rounded-3xl p-5 sm:p-7 border-2 border-teal-200 shadow-md"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 3: わたしの おまもりカード（一覧・PDF・印刷・スタンプ）
+         ============================================================ -->
+    <section id="tab3View" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-5 border-2 border-teal-100 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-teal-900" data-i18n="t3Title">
+              わたしの おまもりカード
+            </h2>
+            <p class="text-sm sm:text-base font-bold text-slate-600 mt-0.5" data-i18n="t3Desc">
+              れんしゅうした「いいワザ」が たまるよ。じっさいに できたら ほしを おそう！
+            </p>
+          </div>
+          <!-- PDF・先生用印刷・コピーボタン -->
+          <div class="flex flex-wrap gap-2.5 no-print">
+            <button onclick="downloadAllOmamoriPDF()"
+              class="btn-push min-h-[48px] px-5 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-base border-2 border-b-4 border-teal-800 flex items-center gap-1.5 shadow-sm">
+              <span>📄</span><span data-i18n="pdfAllBtn">まとめてPDF</span>
+            </button>
+            <button onclick="printAllOmamori()"
+              class="btn-push min-h-[48px] px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-base border-2 border-b-4 border-sky-800 flex items-center gap-1.5 shadow-sm">
+              <span>🖨️</span><span data-i18n="printAllBtn">せんせい用 いんさつ</span>
+            </button>
+            <button onclick="copyTorisetsuText()"
+              class="btn-push min-h-[48px] px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-base border-2 border-b-4 border-slate-300 flex items-center gap-1.5">
+              <span>📋</span><span data-i18n="copyBtn">コピー</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 名前入力欄（PDF・印刷用） -->
+        <div class="flex flex-wrap items-center gap-2.5 pt-3 border-t-2 border-slate-100">
+          <label for="userNameInput" class="text-base font-extrabold text-slate-700" data-i18n="nameLabel">
+            なまえ：
+          </label>
+          <input id="userNameInput" type="text" oninput="saveUserName(this.value)"
+            class="flex-1 min-w-[200px] max-w-xs px-4 py-2.5 rounded-2xl border-2 border-slate-300 bg-slate-50 focus:bg-white text-base font-extrabold text-slate-800 focus:outline-none focus:border-teal-500"
+            placeholder="なまえを かけるよ（PDF・いんさつ用）">
+        </div>
+      </div>
+
+      <!-- おまもりカード一覧（タブレット2列グリッド） -->
+      <div id="omamoriList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 画面下固定 ボトムナビゲーション（タブレット親指操作向け） ==================== -->
+  <nav class="screen-only fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t-2 border-teal-200 shadow-lg no-print">
+    <div class="max-w-4xl mx-auto px-3 py-2 grid grid-cols-3 gap-2.5">
+      <button id="navBtn1" onclick="switchMainTab(1)"
+        class="btn-push min-h-[60px] sm:min-h-[66px] rounded-2xl flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2.5 font-extrabold text-sm sm:text-lg border-2 border-b-4">
+        <span class="text-2xl sm:text-3xl">😊</span>
+        <span data-i18n="nav1">きもちをしる</span>
+      </button>
+      <button id="navBtn2" onclick="switchMainTab(2)"
+        class="btn-push min-h-[60px] sm:min-h-[66px] rounded-2xl flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2.5 font-extrabold text-sm sm:text-lg border-2 border-b-4">
+        <span class="text-2xl sm:text-3xl">🎯</span>
+        <span data-i18n="nav2">SSTれんしゅう</span>
+      </button>
+      <button id="navBtn3" onclick="switchMainTab(3)"
+        class="btn-push min-h-[60px] sm:min-h-[66px] rounded-2xl flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2.5 font-extrabold text-sm sm:text-lg border-2 border-b-4 relative">
+        <span class="text-2xl sm:text-3xl">📘</span>
+        <span data-i18n="nav3">おまもり</span>
+        <span id="omamoriBadge" class="hidden absolute -top-2 -right-1 sm:static px-2 py-0.5 rounded-full bg-rose-500 text-white text-xs font-extrabold">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== 深呼吸モーダル（吸う4秒・止める2秒・吐く6秒） ==================== -->
+  <div id="breathModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 text-center shadow-2xl border-4 border-sky-200 space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl sm:text-2xl font-extrabold text-sky-900" data-i18n="breathTitle">🫧 しんこきゅう タイム</h3>
+        <button onclick="closeBreathModal()" class="btn-push w-10 h-10 rounded-xl bg-slate-100 text-slate-600 font-extrabold text-xl">✕</button>
+      </div>
+      <p id="breathInstruction" class="text-xl sm:text-2xl font-extrabold text-teal-800 min-h-[36px]">
+        スタートを おしてね
+      </p>
+      <div class="h-52 flex items-center justify-center">
+        <div id="breathCircle" class="breath-circle w-28 h-28 rounded-full bg-sky-200 flex items-center justify-center shadow-inner">
+          <span class="text-4xl">🌬️</span>
+        </div>
+      </div>
+      <p id="breathCount" class="text-base font-extrabold text-slate-500">0 / 3 かい</p>
+      <div class="flex gap-3 justify-center">
+        <button id="breathStartBtn" onclick="startBreathing()"
+          class="btn-push flex-1 min-h-[54px] rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-lg border-b-4 border-sky-700">
+          スタート
+        </button>
+        <button onclick="closeBreathModal()"
+          class="btn-push px-5 min-h-[54px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-base border-2 border-b-4 border-slate-300">
+          とじる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 削除確認モーダル（alert/confirm代替） ==================== -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-4 border-rose-200 space-y-5">
+      <div class="text-5xl">🗑️</div>
+      <h3 class="text-xl font-extrabold text-slate-800" id="deleteModalTitle">この おまもりカードを けしますか？</h3>
+      <div class="flex gap-3">
+        <button onclick="closeDeleteModal()"
+          class="btn-push flex-1 min-h-[52px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-base border-2 border-b-4 border-slate-300">
+          やめる
+        </button>
+        <button onclick="confirmDeleteCard()"
+          class="btn-push flex-1 min-h-[52px] rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-base border-b-4 border-rose-700">
+          けす
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知（メッセージボックス） ==================== -->
+  <div id="toastBox" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3.5 rounded-2xl bg-slate-800 text-white font-extrabold text-base shadow-xl border-2 border-slate-600 whitespace-nowrap no-print"></div>
+
+  <script>
+    /* ============================================================
+     * 1. 多言語（ひらがな / 漢字あり）テキスト定義
+     * ============================================================ */
+    const I18N = {
+      hira: {
+        appTitle: "きもちのステップ",
+        appSub: "小学生のSST・こころのれんしゅう",
+        breathBtn: "しんこきゅう",
+        breathTitle: "🫧 しんこきゅう タイム",
+        nav1: "きもちをしる",
+        nav2: "SSTれんしゅう",
+        nav3: "おまもり",
+        t1Title: "いろんな きもちを しろう",
+        t1Desc: "えを タップすると、どんな きもちか わかるよ！",
+        t2Title: "こんなとき どうする？（SSTれんしゅう）",
+        t2Desc: "れんしゅうしたい ばめんを 1つ タップしてね！",
+        backToScenes: "ばめんえらびに もどる",
+        t3Title: "わたしの おまもりカード",
+        t3Desc: "れんしゅうした「いいワザ」が たまるよ。じっさいに できたら ほしを おそう！",
+        pdfAllBtn: "まとめてPDF",
+        printAllBtn: "せんせい用 いんさつ",
+        copyBtn: "コピー",
+        nameLabel: "なまえ："
+      },
+      kanji: {
+        appTitle: "気持ちのステップ",
+        appSub: "小学生のSST・心の練習",
+        breathBtn: "深呼吸",
+        breathTitle: "🫧 深呼吸タイム",
+        nav1: "気持ちを知る",
+        nav2: "SST練習",
+        nav3: "おまもり",
+        t1Title: "いろんな気持ちを知ろう",
+        t1Desc: "イラストをタップすると、どんな気持ちか分かるよ！",
+        t2Title: "こんなときどうする？（SST練習）",
+        t2Desc: "練習したい場面を1つタップしてね！",
+        backToScenes: "場面えらびに戻る",
+        t3Title: "わたしのおまもりカード",
+        t3Desc: "練習した「いいワザ」がたまるよ。実際にできたら星ボタンを押そう！",
+        pdfAllBtn: "まとめてPDF",
+        printAllBtn: "先生用 印刷",
+        copyBtn: "コピー",
+        nameLabel: "名前："
+      }
+    };
+
+    /* ============================================================
+     * 2. オリジナルSVGイラスト（感情キャラクター 6種）
+     * ============================================================ */
+    function getEmotionSVG(id, sizeClass = "w-20 h-20") {
+      const svgs = {
+        angry: `<svg viewBox="0 0 100 100" class="${sizeClass}">
+          <circle cx="50" cy="52" r="40" fill="#FECDD3" stroke="#E11D48" stroke-width="5"/>
+          <path d="M26 36 L44 44 M74 36 L56 44" stroke="#9F1239" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="36" cy="49" r="5" fill="#9F1239"/>
+          <circle cx="64" cy="49" r="5" fill="#9F1239"/>
+          <path d="M35 72 Q50 58 65 72" fill="none" stroke="#9F1239" stroke-width="6" stroke-linecap="round"/>
+          <path d="M76 20 L84 12 M82 26 L92 22" stroke="#E11D48" stroke-width="4" stroke-linecap="round"/>
+        </svg>`,
+        frustrated: `<svg viewBox="0 0 100 100" class="${sizeClass}">
+          <circle cx="50" cy="52" r="40" fill="#FED7AA" stroke="#EA580C" stroke-width="5"/>
+          <path d="M28 42 L43 47 L28 53" fill="none" stroke="#9A3412" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M72 42 L57 47 L72 53" fill="none" stroke="#9A3412" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M34 70 Q42 64 50 70 Q58 76 66 70" fill="none" stroke="#9A3412" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="24" cy="60" r="5" fill="#FB923C" opacity="0.6"/>
+          <circle cx="76" cy="60" r="5" fill="#FB923C" opacity="0.6"/>
+        </svg>`,
+        anxious: `<svg viewBox="0 0 100 100" class="${sizeClass}">
+          <circle cx="50" cy="52" r="40" fill="#E9D5FF" stroke="#7E22CE" stroke-width="5"/>
+          <path d="M28 40 Q36 33 44 38 M72 40 Q64 33 56 38" fill="none" stroke="#581C87" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="36" cy="50" r="5.5" fill="#581C87"/>
+          <circle cx="64" cy="50" r="5.5" fill="#581C87"/>
+          <ellipse cx="50" cy="70" rx="10" ry="7" fill="#581C87"/>
+          <path d="M78 24 C78 24 85 33 85 38 A7 7 0 0 1 71 38 C71 33 78 24 78 24 Z" fill="#38BDF8"/>
+        </svg>`,
+        sad: `<svg viewBox="0 0 100 100" class="${sizeClass}">
+          <circle cx="50" cy="52" r="40" fill="#BAE6FD" stroke="#0284C7" stroke-width="5"/>
+          <path d="M28 43 Q36 37 44 43 M56 43 Q64 37 72 43" fill="none" stroke="#075985" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="36" cy="52" r="5" fill="#075985"/>
+          <circle cx="64" cy="52" r="5" fill="#075985"/>
+          <path d="M36 73 Q50 62 64 73" fill="none" stroke="#075985" stroke-width="5" stroke-linecap="round"/>
+          <path d="M31 60 C31 60 35 67 35 70 A4 4 0 0 1 27 70 C27 67 31 60 31 60 Z" fill="#0284C7"/>
+        </svg>`,
+        tired: `<svg viewBox="0 0 100 100" class="${sizeClass}">
+          <circle cx="50" cy="52" r="40" fill="#E2E8F0" stroke="#475569" stroke-width="5"/>
+          <path d="M28 50 Q36 55 44 50 M56 50 Q64 55 72 50" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+          <path d="M40 70 Q50 67 60 70" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+          <text x="68" y="28" font-size="18" font-weight="800" fill="#64748B">zZ</text>
+        </svg>`,
+        unknown: `<svg viewBox="0 0 100 100" class="${sizeClass}">
+          <circle cx="50" cy="52" r="40" fill="#FEF3C7" stroke="#D97706" stroke-width="5"/>
+          <circle cx="36" cy="48" r="5" fill="#92400E"/>
+          <circle cx="64" cy="48" r="5" fill="#92400E"/>
+          <path d="M40 69 L60 69" stroke="#92400E" stroke-width="5" stroke-linecap="round"/>
+          <text x="72" y="30" font-size="26" font-weight="800" fill="#D97706">?</text>
+        </svg>`
+      };
+      return svgs[id] || svgs.unknown;
+    }
+
+    /* ============================================================
+     * 3. オリジナルSVGイラスト（学校生活のSST場面 6種）
+     * ============================================================ */
+    function getSceneSVG(id, sizeClass = "w-24 h-24") {
+      const svgs = {
+        lose_game: `<svg viewBox="0 0 120 100" class="${sizeClass}">
+          <rect x="6" y="6" width="108" height="88" rx="20" fill="#FFF7ED" stroke="#FB923C" stroke-width="4"/>
+          <circle cx="42" cy="52" r="22" fill="#FED7AA" stroke="#EA580C" stroke-width="4"/>
+          <path d="M34 48 L40 53 L34 58 M50 48 L44 53 L50 58" stroke="#9A3412" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M35 64 Q42 59 49 64" stroke="#9A3412" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <circle cx="84" cy="56" r="16" fill="#FFFFFF" stroke="#475569" stroke-width="4"/>
+          <path d="M72 48 L96 64 M72 64 L96 48" stroke="#94A3B8" stroke-width="3"/>
+          <text x="68" y="32" font-size="16" font-weight="800" fill="#EA580C">1 vs 2</text>
+        </svg>`,
+        plan_change: `<svg viewBox="0 0 120 100" class="${sizeClass}">
+          <rect x="6" y="6" width="108" height="88" rx="20" fill="#F5F3FF" stroke="#A855F7" stroke-width="4"/>
+          <rect x="20" y="20" width="42" height="58" rx="8" fill="#FFFFFF" stroke="#7E22CE" stroke-width="3.5"/>
+          <line x1="28" y1="36" x2="54" y2="36" stroke="#C084FC" stroke-width="4" stroke-linecap="round"/>
+          <line x1="28" y1="50" x2="54" y2="50" stroke="#C084FC" stroke-width="4" stroke-linecap="round"/>
+          <line x1="26" y1="45" x2="56" y2="55" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="86" cy="52" r="18" fill="#E9D5FF" stroke="#7E22CE" stroke-width="3.5"/>
+          <text x="79" y="59" font-size="22" font-weight="800" fill="#7E22CE">!?</text>
+        </svg>`,
+        mistake: `<svg viewBox="0 0 120 100" class="${sizeClass}">
+          <rect x="6" y="6" width="108" height="88" rx="20" fill="#EFF6FF" stroke="#3B82F6" stroke-width="4"/>
+          <rect x="24" y="18" width="46" height="62" rx="6" fill="#FFFFFF" stroke="#2563EB" stroke-width="3.5"/>
+          <path d="M34 36 L58 60 M58 36 L34 60" stroke="#EF4444" stroke-width="5" stroke-linecap="round"/>
+          <path d="M84 26 L98 40 L76 74 L66 76 L68 66 Z" fill="#FBBF24" stroke="#B45309" stroke-width="3"/>
+        </svg>`,
+        teased: `<svg viewBox="0 0 120 100" class="${sizeClass}">
+          <rect x="6" y="6" width="108" height="88" rx="20" fill="#FFF1F2" stroke="#F43F5E" stroke-width="4"/>
+          <path d="M22 22 H74 Q82 22 82 30 V50 Q82 58 74 58 H44 L30 70 V58 H22 Q14 58 14 50 V30 Q14 22 22 22 Z" fill="#FFE4E6" stroke="#E11D48" stroke-width="3.5"/>
+          <path d="M30 38 L40 44 L50 36 L60 44 L68 38" fill="none" stroke="#E11D48" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="88" cy="64" r="16" fill="#FECDD3" stroke="#E11D48" stroke-width="3.5"/>
+          <path d="M82 62 L86 64 M94 62 L90 64" stroke="#9F1239" stroke-width="3" stroke-linecap="round"/>
+          <path d="M83 71 Q88 67 93 71" fill="none" stroke="#9F1239" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+        noisy: `<svg viewBox="0 0 120 100" class="${sizeClass}">
+          <rect x="6" y="6" width="108" height="88" rx="20" fill="#F1F5F9" stroke="#64748B" stroke-width="4"/>
+          <circle cx="60" cy="54" r="22" fill="#E2E8F0" stroke="#334155" stroke-width="4"/>
+          <path d="M51 50 Q55 54 59 50 M61 50 Q65 54 69 50" fill="none" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M53 64 Q60 60 67 64" fill="none" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M22 36 Q30 50 22 64 M14 28 Q26 50 14 72" fill="none" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+          <path d="M98 36 Q90 50 98 64 M106 28 Q94 50 106 72" fill="none" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+        </svg>`,
+        presentation: `<svg viewBox="0 0 120 100" class="${sizeClass}">
+          <rect x="6" y="6" width="108" height="88" rx="20" fill="#ECFDF5" stroke="#10B981" stroke-width="4"/>
+          <rect x="18" y="18" width="84" height="36" rx="6" fill="#047857" stroke="#065F46" stroke-width="3.5"/>
+          <circle cx="60" cy="64" r="14" fill="#FEF3C7" stroke="#D97706" stroke-width="3.5"/>
+          <circle cx="55" cy="63" r="2.5" fill="#92400E"/>
+          <circle cx="65" cy="63" r="2.5" fill="#92400E"/>
+          <ellipse cx="60" cy="70" rx="4" ry="3" fill="#92400E"/>
+          <text x="80" y="72" font-size="18" font-weight="800" fill="#F43F5E">💓</text>
+        </svg>`
+      };
+      return svgs[id] || svgs.lose_game;
+    }
+
+    /* ============================================================
+     * 4. マスターデータ（感情・SST場面・ついしてしまう行動・いいワザ）
+     * ============================================================ */
+    const EMOTIONS = [
+      {
+        id: "angry",
+        name: { hira: "イライラ・おこる", kanji: "イライラ・怒る" },
+        border: "border-rose-300",
+        bg: "bg-rose-50",
+        badge: "bg-rose-100 text-rose-800",
+        desc: {
+          hira: "いやなことが あったり、おもいどおりに ならなくて、こころが あつく なっている きもち。",
+          kanji: "いやなことがあったり、思い通りにならなくて、心が熱くなっている気持ち。"
+        },
+        bodySign: {
+          hira: "かおが あつい・てに ちからが はいる・こえが おおきくなる",
+          kanji: "顔が熱い・手に力が入る・声が大きくなる"
+        },
+        example: {
+          hira: "いやなことを いわれたとき、じゅんばんを ぬかされたとき",
+          kanji: "いやなことを言われたとき、順番を抜かされたとき"
+        }
+      },
+      {
+        id: "frustrated",
+        name: { hira: "くやしい", kanji: "くやしい" },
+        border: "border-orange-300",
+        bg: "bg-orange-50",
+        badge: "bg-orange-100 text-orange-800",
+        desc: {
+          hira: "がんばったのに うまくいかなくて、「もう一回やりたい！」「かちたかった！」と おもう きもち。",
+          kanji: "がんばったのにうまくいかなくて、「もう一回やりたい！」「勝ちたかった！」と思う気持ち。"
+        },
+        bodySign: {
+          hira: "むねが ぎゅっとする・なみだが でそう・じだんだを ふみたくなる",
+          kanji: "胸がぎゅっとする・涙が出そう・じだんだを踏みたくなる"
+        },
+        example: {
+          hira: "ゲームや たいいくで まけたとき、こうさくが しっぱいしたとき",
+          kanji: "ゲームや体育で負けたとき、工作が失敗したとき"
+        }
+      },
+      {
+        id: "anxious",
+        name: { hira: "ふあん・ドキドキ", kanji: "不安・ドキドキ" },
+        border: "border-purple-300",
+        bg: "bg-purple-50",
+        badge: "bg-purple-100 text-purple-800",
+        desc: {
+          hira: "これから なにが おきるか わからなくて、しんぱいに なっている きもち。",
+          kanji: "これから何が起きるか分からなくて、心配になっている気持ち。"
+        },
+        bodySign: {
+          hira: "しんぞうが ドキドキする・おなかが いたい・うごけなくなる",
+          kanji: "心臓がドキドキする・お腹が痛い・動けなくなる"
+        },
+        example: {
+          hira: "よていが きゅうに かわったとき、みんなの まえで はっぴょうするとき",
+          kanji: "予定が急に変わったとき、みんなの前で発表するとき"
+        }
+      },
+      {
+        id: "sad",
+        name: { hira: "かなしい", kanji: "悲しい" },
+        border: "border-sky-300",
+        bg: "bg-sky-50",
+        badge: "bg-sky-100 text-sky-800",
+        desc: {
+          hira: "こころが しょんぼりして、げんきが なくなっている きもち。",
+          kanji: "心がしょんぼりして、元気がなくなっている気持ち。"
+        },
+        bodySign: {
+          hira: "なみだが でる・したを むく・だれとも はなしたくなくなる",
+          kanji: "涙が出る・下を向く・誰とも話したくなくなる"
+        },
+        example: {
+          hira: "ちゅういされたとき、ともだちと うまく あそべなかったとき",
+          kanji: "注意されたとき、友達とうまく遊べなかったとき"
+        }
+      },
+      {
+        id: "tired",
+        name: { hira: "つかれた・しんどい", kanji: "疲れた・しんどい" },
+        border: "border-slate-300",
+        bg: "bg-slate-100",
+        badge: "bg-slate-200 text-slate-800",
+        desc: {
+          hira: "おとや ひかり、がんばりすぎで、からだや あたまの バッテリーが へっている きもち。",
+          kanji: "音や光、がんばりすぎで、体や頭のバッテリーが減っている気持ち。"
+        },
+        bodySign: {
+          hira: "あたまが おもい・つくえに ふせたくなる・すこしのことで イライラする",
+          kanji: "頭が重い・机に伏せたくなる・少しのことでイライラする"
+        },
+        example: {
+          hira: "まわりが うるさいとき、ながい じゅぎょうが つづいたとき",
+          kanji: "周りがうるさいとき、長い授業が続いたとき"
+        }
+      },
+      {
+        id: "unknown",
+        name: { hira: "わからない・いえない", kanji: "分からない・言えない" },
+        border: "border-amber-300",
+        bg: "bg-amber-50",
+        badge: "bg-amber-100 text-amber-900",
+        desc: {
+          hira: "モヤモヤするけれど、ことばに できない きもち。「わからない」と えらんで いいんだよ！",
+          kanji: "モヤモヤするけれど、言葉にできない気持ち。「分からない」と選んでいいんだよ！"
+        },
+        bodySign: {
+          hira: "ことばが でない・かたまっちゃう・もじもじする",
+          kanji: "言葉が出ない・固まってしまう・もじもじする"
+        },
+        example: {
+          hira: "きゅうに「どうしたの？」と きかれたとき",
+          kanji: "急に「どうしたの？」と聞かれたとき"
+        }
+      }
+    ];
+
+    const SST_SCENES = [
+      {
+        id: "lose_game",
+        title: { hira: "ゲームや たいいくで まけた", kanji: "ゲームや体育で負けた" },
+        desc: { hira: "がんばったのに まけてしまったとき", kanji: "がんばったのに負けてしまったとき" },
+        suggestedCopings: ["breath", "water", "say_wait", "count5"]
+      },
+      {
+        id: "plan_change",
+        title: { hira: "よていが きゅうに かわった", kanji: "予定が急に変わった" },
+        desc: { hira: "たのしみにしていた じゅぎょうや よていが かわったとき", kanji: "楽しみにしていた授業や予定が変わったとき" },
+        suggestedCopings: ["ask_teacher", "breath", "rest_corner", "say_wait"]
+      },
+      {
+        id: "mistake",
+        title: { hira: "こうさくや べんきょうで しっぱいした", kanji: "工作や勉強で失敗した" },
+        desc: { hira: "うまく できなくて、やりなおしに なったとき", kanji: "うまくできなくて、やり直しになったとき" },
+        suggestedCopings: ["ask_help", "breath", "water", "squeeze"]
+      },
+      {
+        id: "teased",
+        title: { hira: "いやなことを いわれた", kanji: "いやなことを言われた" },
+        desc: { hira: "ともだちに きつい ことばを いわれたとき", kanji: "友達にきつい言葉を言われたとき" },
+        suggestedCopings: ["leave_spot", "ask_teacher", "say_stop", "breath"]
+      },
+      {
+        id: "noisy",
+        title: { hira: "まわりが うるさくて つかれた", kanji: "周りがうるさくて疲れた" },
+        desc: { hira: "きょうしつの おとや こえが おおきくて しんどいとき", kanji: "教室の音や声が大きくてしんどいとき" },
+        suggestedCopings: ["rest_corner", "earmuff", "ask_teacher", "water"]
+      },
+      {
+        id: "presentation",
+        title: { hira: "みんなの まえで はっぴょうする", kanji: "みんなの前で発表する" },
+        desc: { hira: "じぶんの ばんが ちかづいて ドキドキするとき", kanji: "自分の番が近づいてドキドキするとき" },
+        suggestedCopings: ["breath", "squeeze", "ask_teacher", "count5"]
+      }
+    ];
+
+    const HABITS = [
+      { id: "yell", emoji: "📢", hira: "おおきな こえを だす", kanji: "大きな声を出す" },
+      { id: "hit", emoji: "💥", hira: "ものや ひとに あたる", kanji: "物や人に当たる" },
+      { id: "cry", emoji: "😭", hira: "ないて しまう", kanji: "泣いてしまう" },
+      { id: "run", emoji: "🏃", hira: "そのばから にげだす", kanji: "その場から逃げ出す" },
+      { id: "freeze", emoji: "🧊", hira: "かたまっちゃう・だまる", kanji: "固まってしまう・黙る" },
+      { id: "blaming", emoji: "👉", hira: "「むり！」「もうやだ！」という", kanji: "「無理！」「もうやだ！」と言う" }
+    ];
+
+    const COPING_SKILLS = [
+      {
+        id: "breath",
+        emoji: "🫧",
+        hira: "ゆっくり 3かい しんこきゅうする",
+        kanji: "ゆっくり3回深呼吸する",
+        outcome: {
+          hira: "ドキドキや あつい きもちが すーっと おちついて、つぎの こうどうを かんがえられるよ！",
+          kanji: "ドキドキや熱い気持ちがすーっと落ち着いて、次の行動を考えられるよ！"
+        },
+        phrase: {
+          hira: "「ちょっと しんこきゅう するね」",
+          kanji: "「ちょっと深呼吸するね」"
+        }
+      },
+      {
+        id: "water",
+        emoji: "💧",
+        hira: "つめたい みずを のむ・かおを あらう",
+        kanji: "冷たい水を飲む・顔を洗う",
+        outcome: {
+          hira: "あたまが スッキリして、きもちを きりかえやすくなるよ！",
+          kanji: "頭がスッキリして、気持ちを切り替えやすくなるよ！"
+        },
+        phrase: {
+          hira: "「せんせい、おみずを のんできても いいですか？」",
+          kanji: "「先生、お水を飲んできてもいいですか？」"
+        }
+      },
+      {
+        id: "rest_corner",
+        emoji: "🛋️",
+        hira: "しずかな ばしょで 5ふん やすむ",
+        kanji: "静かな場所で5分休む",
+        outcome: {
+          hira: "こころの バッテリーが かいふくして、また あんしんして もどれるよ！",
+          kanji: "心のバッテリーが回復して、また安心して戻れるよ！"
+        },
+        phrase: {
+          hira: "「すこし やすみたいです。カードをつかいます」",
+          kanji: "「少し休みたいです。カードを使います」"
+        }
+      },
+      {
+        id: "ask_teacher",
+        emoji: "🙋",
+        hira: "せんせいに きもちを つたえる",
+        kanji: "先生に気持ちを伝える",
+        outcome: {
+          hira: "ひとりで かかえこまずに、せんせいと いっしょに あんしんな ほうほうを みつけられるよ！",
+          kanji: "一人で抱え込まずに、先生と一緒に安心な方法を見つけられるよ！"
+        },
+        phrase: {
+          hira: "「せんせい、いま ドキドキ（イライラ）して こまっています」",
+          kanji: "「先生、今ドキドキ（イライラ）して困っています」"
+        }
+      },
+      {
+        id: "ask_help",
+        emoji: "🤝",
+        hira: "「てつだって」と ヘルプを だす",
+        kanji: "「手伝って」とヘルプを出す",
+        outcome: {
+          hira: "こまっている ことが つたわって、うまく できる ヒントを もらえるよ！",
+          kanji: "困っていることが伝わって、うまくできるヒントをもらえるよ！"
+        },
+        phrase: {
+          hira: "「ここが むずかしいので、おしえてください」",
+          kanji: "「ここが難しいので、教えてください」"
+        }
+      },
+      {
+        id: "leave_spot",
+        emoji: "🚶",
+        hira: "そのばから すこし はなれる",
+        kanji: "その場から少し離れる",
+        outcome: {
+          hira: "トラブルが おおきくなる まえに、じぶんの こころを まもれるよ！",
+          kanji: "トラブルが大きくなる前に、自分の心を守れるよ！"
+        },
+        phrase: {
+          hira: "「ちょっと あっちに いってくるね」",
+          kanji: "「ちょっとあっちに行ってくるね」"
+        }
+      },
+      {
+        id: "say_stop",
+        emoji: "✋",
+        hira: "「やめて」と ちいさいこえで つたえる",
+        kanji: "「やめて」と落ち着いた声で伝える",
+        outcome: {
+          hira: "てを ださずに、じぶんの いやな きもちを ただしく つたえられるよ！",
+          kanji: "手を出さずに、自分のいやな気持ちを正しく伝えられるよ！"
+        },
+        phrase: {
+          hira: "「それは いやだから、やめてほしいな」",
+          kanji: "「それはいやだから、やめてほしいな」"
+        }
+      },
+      {
+        id: "say_wait",
+        emoji: "⏱️",
+        hira: "「ちょっと まって」と つたえる",
+        kanji: "「ちょっと待って」と伝える",
+        outcome: {
+          hira: "あわてずに じぶんの ペースで きもちを せいりできるよ！",
+          kanji: "あわてずに自分のペースで気持ちを整理できるよ！"
+        },
+        phrase: {
+          hira: "「きもちを おちつけたいから、すこし まってね」",
+          kanji: "「気持ちを落ち着けたいから、少し待ってね」"
+        }
+      },
+      {
+        id: "count5",
+        emoji: "🖐️",
+        hira: "こころの なかで 5まで かぞえる",
+        kanji: "心の中で5まで数える",
+        outcome: {
+          hira: "すぐ おこったり ないたりする まえに、ストップを かけられるよ！",
+          kanji: "すぐ怒ったり泣いたりする前に、ストップをかけられるよ！"
+        },
+        phrase: {
+          hira: "「1、2、3、4、5…よし、だいじょうぶ」",
+          kanji: "「1、2、3、4、5…よし、大丈夫」"
+        }
+      },
+      {
+        id: "squeeze",
+        emoji: "✊",
+        hira: "てを ぎゅーっと にぎって ぱっと ひらく",
+        kanji: "手をぎゅーっと握ってぱっと開く",
+        outcome: {
+          hira: "からだの こわばりが とれて、ほっと リラックスできるよ！",
+          kanji: "体のこわばりが取れて、ほっとリラックスできるよ！"
+        },
+        phrase: {
+          hira: "「ぎゅーっ…ぱっ！（ふぅ〜）」",
+          kanji: "「ぎゅーっ…ぱっ！（ふぅ〜）」"
+        }
+      },
+      {
+        id: "earmuff",
+        emoji: "🎧",
+        hira: "みみを ふさぐ・イヤーマフを つかう",
+        kanji: "耳をふさぐ・イヤーマフを使う",
+        outcome: {
+          hira: "うるさい おとが やわらいて、あんしんして すごせるよ！",
+          kanji: "うるさい音がやわらいで、安心して過ごせるよ！"
+        },
+        phrase: {
+          hira: "「おとが おおきいので、イヤーマフを つかいます」",
+          kanji: "「音が大きいので、イヤーマフを使います」"
+        }
+      }
+    ];
+
+    /* ============================================================
+     * 5. アプリ状態管理（localStorage連携）
+     * ============================================================ */
+    const STORAGE_KEY = "kimochi_step_sst_v2";
+    const state = {
+      lang: "hira",
+      activeTab: 1,
+      selectedEmotionId: "angry",
+      demoMeterLevel: 3,
+      userName: "",
+      deleteTargetId: null,
+      sst: {
+        active: false,
+        step: 1,
+        sceneId: null,
+        emotionId: null,
+        level: 3,
+        habits: [],
+        customHabit: "",
+        copingIds: [],
+        customCoping: "",
+        savedCardId: null
+      },
+      omamoriList: []
+    };
+
+    function loadPersistedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.omamoriList)) state.omamoriList = parsed.omamoriList;
+          if (typeof parsed.userName === "string") state.userName = parsed.userName;
+          if (parsed.lang === "hira" || parsed.lang === "kanji") state.lang = parsed.lang;
+        }
+      } catch (e) {
+        console.warn("Storage load failed:", e);
+      }
+    }
+
+    function persistData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          omamoriList: state.omamoriList,
+          userName: state.userName,
+          lang: state.lang
+        }));
+      } catch (e) {
+        console.warn("Storage save failed:", e);
+      }
+      updateOmamoriBadge();
+    }
+
+    /* ============================================================
+     * 6. 共通ユーティリティ（読み上げ・トースト・言語切替）
+     * ============================================================ */
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) {
+        showToast("このたんまつでは よみあげ できません");
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "ja-JP";
+        utter.rate = 0.92;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        console.warn("Speech error:", e);
+      }
+    }
+
+    function speakCurrentTabIntro(tabNum) {
+      const d = I18N[state.lang];
+      if (tabNum === 1) speakText(`${d.t1Title}。${d.t1Desc}`);
+      if (tabNum === 2) speakText(`${d.t2Title}。${d.t2Desc}`);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toastBox");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === "hira" ? "kanji" : "hira";
+      persistData();
+      applyI18n();
+      renderAll();
+    }
+
+    function applyI18n() {
+      const dict = I18N[state.lang];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.getElementById("langToggleBtn").textContent = state.lang === "hira" ? "漢字あり" : "ひらがな";
+      document.getElementById("userNameInput").value = state.userName;
+    }
+
+    function saveUserName(val) {
+      state.userName = val;
+      const topInput = document.getElementById("userNameInput");
+      if (topInput && topInput.value !== val) topInput.value = val;
+      persistData();
+    }
+
+    function updateOmamoriBadge() {
+      const badge = document.getElementById("omamoriBadge");
+      if (state.omamoriList.length > 0) {
+        badge.textContent = state.omamoriList.length;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function switchMainTab(tabNum) {
+      state.activeTab = tabNum;
+      [1, 2, 3].forEach(n => {
+        const view = document.getElementById(`tab${n}View`);
+        const btn = document.getElementById(`navBtn${n}`);
+        if (n === tabNum) {
+          view.classList.remove("hidden");
+          btn.className = "btn-push min-h-[60px] sm:min-h-[66px] rounded-2xl flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2.5 font-extrabold text-sm sm:text-lg border-2 border-b-4 bg-teal-600 text-white border-teal-800 shadow-sm relative";
+        } else {
+          view.classList.add("hidden");
+          btn.className = "btn-push min-h-[60px] sm:min-h-[66px] rounded-2xl flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2.5 font-extrabold text-sm sm:text-lg border-2 border-b-4 bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-300 relative";
+        }
+      });
+      if (tabNum === 3) renderOmamoriList();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* ============================================================
+     * 7. TAB 1: きもちをしる（感情カード＆1タップ式メーター）
+     * ============================================================ */
+    function renderEmotionTab() {
+      const grid = document.getElementById("emotionGrid");
+      grid.innerHTML = EMOTIONS.map(em => {
+        const sel = em.id === state.selectedEmotionId;
+        return `
+          <button type="button" onclick="selectEmotionCard('${em.id}')"
+            class="btn-push p-4 rounded-3xl flex flex-col items-center justify-center gap-2 text-center border-2 border-b-4 ${
+              sel
+                ? `${em.bg} border-teal-600 ring-4 ring-teal-200 shadow-md`
+                : `bg-white ${em.border} hover:bg-slate-50 shadow-sm`
+            }">
+            ${getEmotionSVG(em.id, "w-20 h-20 sm:w-24 sm:h-24")}
+            <span class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">${em.name[state.lang]}</span>
+          </button>
+        `;
+      }).join("");
+
+      const em = EMOTIONS.find(e => e.id === state.selectedEmotionId) || EMOTIONS[0];
+      const hira = state.lang === "hira";
+      const meterLevels = [
+        { lv: 1, label: hira ? "ちょっと" : "少し", bg: "bg-emerald-400", border: "border-emerald-600" },
+        { lv: 2, label: hira ? "すこし" : "やや", bg: "bg-lime-400", border: "border-lime-600" },
+        { lv: 3, label: hira ? "まあまあ" : "中くらい", bg: "bg-amber-400", border: "border-amber-600" },
+        { lv: 4, label: hira ? "かなり" : "かなり", bg: "bg-orange-400", border: "border-orange-600" },
+        { lv: 5, label: hira ? "マックス!" : "MAX!", bg: "bg-rose-500", border: "border-rose-700" }
+      ];
+
+      const detail = document.getElementById("emotionDetailPanel");
+      detail.innerHTML = `
+        <div class="flex items-start justify-between gap-3 pb-4 border-b-2 border-slate-100">
+          <div class="flex items-center gap-4">
+            <div class="shrink-0">${getEmotionSVG(em.id, "w-24 h-24")}</div>
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold ${em.badge} mb-1">
+                ${hira ? "えらんだ きもち" : "選んだ気持ち"}
+              </span>
+              <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800">${em.name[state.lang]}</h3>
+            </div>
+          </div>
+          <button onclick="speakText('${em.name[state.lang]}。${em.desc[state.lang]}')"
+            class="btn-push w-13 h-13 p-2.5 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-2xl shrink-0">🔊</button>
+        </div>
+
+        <div class="space-y-4 mt-4">
+          <div class="${em.bg} rounded-2xl p-4 border-2 ${em.border}">
+            <p class="text-sm font-extrabold text-slate-600 mb-1">💡 ${hira ? "どんな きもち？" : "どんな気持ち？"}</p>
+            <p class="text-base sm:text-lg font-extrabold text-slate-800 leading-relaxed">${em.desc[state.lang]}</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="bg-slate-50 rounded-2xl p-4 border-2 border-slate-200">
+              <p class="text-sm font-extrabold text-teal-700 mb-1">🫀 ${hira ? "からだの サイン" : "体のサイン"}</p>
+              <p class="text-base font-bold text-slate-800 leading-relaxed">${em.bodySign[state.lang]}</p>
+            </div>
+            <div class="bg-slate-50 rounded-2xl p-4 border-2 border-slate-200">
+              <p class="text-sm font-extrabold text-amber-700 mb-1">🏫 ${hira ? "よくある ばめん" : "よくある場面"}</p>
+              <p class="text-base font-bold text-slate-800 leading-relaxed">${em.example[state.lang]}</p>
+            </div>
+          </div>
+
+          <!-- 1タップ式 きもちメーター体験 -->
+          <div class="bg-teal-50/70 rounded-2xl p-4 border-2 border-teal-200">
+            <div class="flex items-center justify-between mb-2.5">
+              <p class="text-base font-extrabold text-teal-900">🌡️ ${hira ? "きもちメーター（タップして おおきさを たしかめよう）" : "気持ちメーター（タップして大きさを確かめよう）"}</p>
+              <span class="px-3 py-1 rounded-full bg-white border-2 border-teal-300 text-teal-900 font-extrabold text-sm">
+                レベル ${state.demoMeterLevel} / 5
+              </span>
+            </div>
+            <div class="grid grid-cols-5 gap-2">
+              ${meterLevels.map(m => {
+                const active = m.lv <= state.demoMeterLevel;
+                const current = m.lv === state.demoMeterLevel;
+                return `
+                  <button type="button" onclick="setDemoMeter(${m.lv})"
+                    class="btn-push min-h-[62px] rounded-2xl flex flex-col items-center justify-center border-2 border-b-4 ${
+                      active ? `${m.bg} ${m.border} text-white` : "bg-white border-slate-300 text-slate-400"
+                    } ${current ? "ring-4 ring-teal-300 scale-[1.03]" : ""}">
+                    <span class="text-xl font-extrabold leading-none">${m.lv}</span>
+                    <span class="text-[11px] sm:text-xs font-extrabold mt-1">${m.label}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="pt-1 flex justify-end">
+            <button onclick="switchMainTab(2)"
+              class="btn-push min-h-[54px] px-6 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-lg border-b-4 border-teal-800 shadow-sm">
+              🎯 ${hira ? "SSTれんしゅうに すすむ" : "SST練習に進む"} ➔
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectEmotionCard(id) {
+      state.selectedEmotionId = id;
+      renderEmotionTab();
+    }
+
+    function setDemoMeter(lv) {
+      state.demoMeterLevel = lv;
+      renderEmotionTab();
+    }
+
+    /* ============================================================
+     * 8. TAB 2: SSTれんしゅう（場面一覧 ＆ 4ステップウィザード）
+     * ============================================================ */
+    function renderSceneSelectGrid() {
+      const grid = document.getElementById("sceneGrid");
+      const hira = state.lang === "hira";
+      grid.innerHTML = SST_SCENES.map(sc => `
+        <button type="button" onclick="startSstScene('${sc.id}')"
+          class="btn-push bg-white hover:bg-teal-50/50 rounded-3xl p-5 border-2 border-b-4 border-teal-200 hover:border-teal-400 shadow-sm flex flex-col items-center text-center gap-3">
+          ${getSceneSVG(sc.id, "w-28 h-24")}
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 leading-snug">${sc.title[state.lang]}</h3>
+          <p class="text-sm font-bold text-slate-500 leading-snug">${sc.desc[state.lang]}</p>
+          <span class="mt-auto inline-block px-4 py-1.5 rounded-full bg-teal-100 text-teal-800 font-extrabold text-sm">
+            ${hira ? "れんしゅうする ➔" : "練習する ➔"}
+          </span>
+        </button>
+      `).join("");
+    }
+
+    function startSstScene(sceneId) {
+      state.sst = {
+        active: true,
+        step: 1,
+        sceneId: sceneId,
+        emotionId: null,
+        level: 3,
+        habits: [],
+        customHabit: "",
+        copingIds: [],
+        customCoping: "",
+        savedCardId: null
+      };
+      document.getElementById("sstSceneSelectView").classList.add("hidden");
+      document.getElementById("sstWizardView").classList.remove("hidden");
+      renderWizardStep();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function exitSstWizard() {
+      state.sst.active = false;
+      document.getElementById("sstWizardView").classList.add("hidden");
+      document.getElementById("sstSceneSelectView").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderWizardStep() {
+      const scene = SST_SCENES.find(s => s.id === state.sst.sceneId) || SST_SCENES[0];
+      const hira = state.lang === "hira";
+
+      // 進捗ドット（1 → 2 → 3 → 4）
+      const prog = document.getElementById("wizardProgress");
+      prog.innerHTML = [1, 2, 3, 4].map(n => {
+        const done = n < state.sst.step;
+        const curr = n === state.sst.step;
+        return `
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-extrabold text-base border-2 ${
+            curr ? "bg-teal-600 text-white border-teal-800 scale-110" :
+            done ? "bg-emerald-100 text-emerald-800 border-emerald-400" :
+                   "bg-slate-100 text-slate-400 border-slate-200"
+          }">${done ? "✓" : n}</div>
+        `;
+      }).join(`<span class="text-slate-300 font-extrabold">─</span>`);
+
+      // 場面バナー
+      const banner = document.getElementById("wizardSceneBanner");
+      banner.innerHTML = `
+        <div class="shrink-0">${getSceneSVG(scene.id, "w-20 h-16 sm:w-24 sm:h-20")}</div>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs sm:text-sm font-extrabold text-amber-700">📌 ${hira ? "いまの ばめん" : "今の場面"}</p>
+          <h3 class="text-lg sm:text-2xl font-extrabold text-slate-800 leading-snug">${scene.title[state.lang]}</h3>
+        </div>
+        <button onclick="speakText('${scene.title[state.lang]}。${scene.desc[state.lang]}')"
+          class="btn-push w-12 h-12 rounded-2xl bg-white border-2 border-b-4 border-amber-300 text-2xl shrink-0">🔊</button>
+      `;
+
+      const card = document.getElementById("wizardStepCard");
+
+      /* ----- STEP 1: どんな気持ち？ ＋ 大きさ（1〜5タップ式） ----- */
+      if (state.sst.step === 1) {
+        const qText = hira ? "Q1. このとき、どんな きもちに なるかな？" : "Q1. このとき、どんな気持ちになるかな？";
+        const meterLevels = [
+          { lv: 1, label: hira ? "ちょっと" : "少し", bg: "bg-emerald-400", border: "border-emerald-600" },
+          { lv: 2, label: hira ? "すこし" : "やや", bg: "bg-lime-400", border: "border-lime-600" },
+          { lv: 3, label: hira ? "まあまあ" : "中くらい", bg: "bg-amber-400", border: "border-amber-600" },
+          { lv: 4, label: hira ? "かなり" : "かなり", bg: "bg-orange-400", border: "border-orange-600" },
+          { lv: 5, label: hira ? "マックス!" : "MAX!", bg: "bg-rose-500", border: "border-rose-700" }
+        ];
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h3 class="text-xl sm:text-2xl font-extrabold text-teal-900">${qText}</h3>
+            <button onclick="speakText('${qText}')" class="btn-push w-12 h-12 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-2xl shrink-0">🔊</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5 mb-6">
+            ${EMOTIONS.map(em => {
+              const sel = state.sst.emotionId === em.id;
+              return `
+                <button type="button" onclick="selectSstEmotion('${em.id}')"
+                  class="btn-push p-4 rounded-3xl flex flex-col items-center gap-2 border-2 border-b-4 ${
+                    sel ? `${em.bg} border-teal-600 ring-4 ring-teal-200 shadow-md` : `bg-white ${em.border} hover:bg-slate-50`
+                  }">
+                  ${getEmotionSVG(em.id, "w-18 h-18 sm:w-20 sm:h-20")}
+                  <span class="text-base sm:text-lg font-extrabold text-slate-800">${em.name[state.lang]}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          <!-- 1タップ式 きもちメーター -->
+          <div class="bg-slate-50 rounded-3xl p-4 sm:p-5 border-2 border-slate-200 mb-6">
+            <div class="flex items-center justify-between mb-3">
+              <p class="text-base sm:text-lg font-extrabold text-slate-800">
+                🌡️ ${hira ? "きもちの おおきさは どれくらい？" : "気持ちの大きさはどれくらい？"}
+              </p>
+              <span class="px-3.5 py-1 rounded-full bg-teal-100 text-teal-900 font-extrabold text-base">
+                レベル ${state.sst.level} / 5
+              </span>
+            </div>
+            <div class="grid grid-cols-5 gap-2 sm:gap-3">
+              ${meterLevels.map(m => {
+                const active = m.lv <= state.sst.level;
+                const current = m.lv === state.sst.level;
+                return `
+                  <button type="button" onclick="updateSstLevel(${m.lv})"
+                    class="btn-push min-h-[66px] rounded-2xl flex flex-col items-center justify-center border-2 border-b-4 ${
+                      active ? `${m.bg} ${m.border} text-white` : "bg-white border-slate-300 text-slate-400"
+                    } ${current ? "ring-4 ring-teal-300 scale-[1.03]" : ""}">
+                    <span class="text-xl sm:text-2xl font-extrabold leading-none">${m.lv}</span>
+                    <span class="text-[11px] sm:text-xs font-extrabold mt-1">${m.label}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="nextSstStep(2)"
+              class="btn-push min-h-[60px] w-full sm:w-auto px-10 py-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xl border-b-4 border-teal-800 shadow-md">
+              ${hira ? "つぎへ すすむ ➔" : "次へ進む ➔"}
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      /* ----- STEP 2: ついしてしまいそうな行動（複数選択＋自由入力） ----- */
+      if (state.sst.step === 2) {
+        const qText = hira ? "Q2. そのきもちのとき、つい してしまいそうな ことは あるかな？" : "Q2. その気持ちのとき、ついしてしまいそうなことはあるかな？";
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="text-xl sm:text-2xl font-extrabold text-teal-900">${qText}</h3>
+            <button onclick="speakText('${qText}')" class="btn-push w-12 h-12 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-2xl shrink-0">🔊</button>
+          </div>
+          <p class="text-sm sm:text-base font-bold text-slate-600 mb-4">
+            ${hira ? "いくつ えらんでも いいよ（なければ そのまま つぎへ）" : "いくつ選んでもいいよ（なければそのまま次へ）"}
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+            ${HABITS.map(hb => {
+              const sel = state.sst.habits.includes(hb.id);
+              return `
+                <button type="button" onclick="toggleSstHabit('${hb.id}')"
+                  class="btn-push min-h-[76px] p-4 rounded-3xl flex items-center gap-4 text-left ${
+                    sel ? "bg-rose-50 border-4 border-rose-500 text-rose-950 shadow-md" : "bg-white border-2 border-b-4 border-slate-300 text-slate-800 hover:bg-slate-50"
+                  }">
+                  <span class="text-4xl">${hb.emoji}</span>
+                  <span class="text-lg font-extrabold flex-1">${hb[state.lang]}</span>
+                  <span class="text-2xl font-extrabold ${sel ? "text-rose-600" : "text-slate-300"}">${sel ? "●" : "○"}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          <!-- 自由入力（その他） -->
+          <div class="bg-slate-50 rounded-2xl p-4 border-2 border-slate-200 mb-6">
+            <label class="block text-sm sm:text-base font-extrabold text-slate-700 mb-2">
+              ✏️ ${hira ? "そのほか（じぶんで かきたいとき）" : "その他（自分で書きたいとき）"}
+            </label>
+            <input type="text" value="${escapeHtml(state.sst.customHabit)}"
+              oninput="state.sst.customHabit = this.value"
+              class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 bg-white text-base sm:text-lg font-bold text-slate-800 focus:outline-none focus:border-teal-500"
+              placeholder="${hira ? "れい：つくえを ける、てを ぎゅっとする" : "例：机をける、手をぎゅっとする"}">
+          </div>
+
+          <div class="flex flex-col sm:flex-row justify-between gap-3">
+            <button onclick="goSstStep(1)" class="btn-push min-h-[58px] px-7 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-lg border-2 border-b-4 border-slate-300">
+              ⬅️ ${hira ? "もどる" : "戻る"}
+            </button>
+            <button onclick="nextSstStep(3)" class="btn-push min-h-[60px] px-9 py-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xl border-b-4 border-teal-800 shadow-md">
+              ${hira ? "いいワザを えらぶ ➔" : "いいワザを選ぶ ➔"}
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      /* ----- STEP 3: のぞましい行動（いいワザ）をえらぶ（1〜3つ＋自由入力） ----- */
+      if (state.sst.step === 3) {
+        const qText = hira ? "Q3. じぶんも まわりも あんしんできる「いいワザ」は どれかな？" : "Q3. 自分も周りも安心できる「いいワザ」はどれかな？";
+        const recommended = scene.suggestedCopings
+          .map(cid => COPING_SKILLS.find(c => c.id === cid))
+          .filter(Boolean);
+        const others = COPING_SKILLS.filter(c => !scene.suggestedCopings.includes(c.id));
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="text-xl sm:text-2xl font-extrabold text-teal-900">${qText}</h3>
+            <button onclick="speakText('${qText}')" class="btn-push w-12 h-12 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-2xl shrink-0">🔊</button>
+          </div>
+          <p class="text-sm sm:text-base font-bold text-slate-600 mb-4">
+            ${hira ? "できそうな ワザを 1〜3つ えらんでみよう！" : "できそうなワザを1〜3つ選んでみよう！"}
+            <span class="ml-2 inline-block px-3 py-0.5 rounded-full bg-teal-100 text-teal-800 font-extrabold">
+              ${state.sst.copingIds.length} / 3
+            </span>
+          </p>
+
+          <!-- おすすめワザ -->
+          <div class="mb-5">
+            <p class="text-sm sm:text-base font-extrabold text-emerald-700 mb-2.5">🌟 ${hira ? "この ばめんに おすすめの ワザ" : "この場面におすすめのワザ"}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              ${recommended.map(cp => renderCopingOptionBtn(cp)).join("")}
+            </div>
+          </div>
+
+          <!-- ほかのワザ（折りたたみ） -->
+          <details class="mb-5 bg-slate-50 rounded-2xl p-4 border-2 border-slate-200">
+            <summary class="text-base font-extrabold text-slate-700 cursor-pointer select-none py-1">
+              ➕ ${hira ? "ほかの ワザも みてみる" : "ほかのワザも見てみる"}
+            </summary>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-3.5">
+              ${others.map(cp => renderCopingOptionBtn(cp)).join("")}
+            </div>
+          </details>
+
+          <!-- 自分だけのワザ（自由入力） -->
+          <div class="bg-emerald-50/70 rounded-2xl p-4 border-2 border-emerald-200 mb-6">
+            <label class="block text-sm sm:text-base font-extrabold text-emerald-900 mb-2">
+              ✏️ ${hira ? "じぶんだけの いいワザ（じゆうに かけるよ）" : "自分だけのいいワザ（自由に書けるよ）"}
+            </label>
+            <input type="text" value="${escapeHtml(state.sst.customCoping)}"
+              oninput="state.sst.customCoping = this.value"
+              class="w-full px-4 py-3 rounded-xl border-2 border-emerald-300 bg-white text-base sm:text-lg font-bold text-slate-800 focus:outline-none focus:border-teal-500"
+              placeholder="${hira ? "れい：すきな ほんを 1ぺーじ よむ" : "例：好きな本を1ページ読む"}">
+          </div>
+
+          <div class="flex flex-col sm:flex-row justify-between gap-3">
+            <button onclick="goSstStep(2)" class="btn-push min-h-[58px] px-7 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-lg border-2 border-b-4 border-slate-300">
+              ⬅️ ${hira ? "もどる" : "戻る"}
+            </button>
+            <button onclick="nextSstStep(4)" class="btn-push min-h-[60px] px-9 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xl border-b-4 border-emerald-800 shadow-md">
+              ${hira ? "これにする！けっかを みる ✨" : "これにする！結果を見る ✨"}
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      /* ----- STEP 4: 結果フィードバック ＆ おまもり保存・即時PDF/印刷 ----- */
+      if (state.sst.step === 4) {
+        const em = EMOTIONS.find(e => e.id === state.sst.emotionId) || EMOTIONS[0];
+        const selectedCopings = state.sst.copingIds
+          .map(id => COPING_SKILLS.find(c => c.id === id))
+          .filter(Boolean);
+        const primaryCp = selectedCopings[0] || COPING_SKILLS[0];
+        const habitLabels = state.sst.habits.map(hid => {
+          const f = HABITS.find(h => h.id === hid);
+          return f ? f[state.lang] : "";
+        }).filter(Boolean);
+        if (state.sst.customHabit.trim()) habitLabels.push(state.sst.customHabit.trim());
+
+        const copingListHtml = [
+          ...selectedCopings.map(cp => `<li class="flex items-center gap-2"><span class="text-2xl">${cp.emoji}</span><span>${cp[state.lang]}</span></li>`),
+          ...(state.sst.customCoping.trim() ? [`<li class="flex items-center gap-2"><span class="text-2xl">✨</span><span>${escapeHtml(state.sst.customCoping.trim())}</span></li>`] : [])
+        ].join("");
+
+        const praiseText = hira
+          ? `とっても いいね！${primaryCp.outcome.hira}`
+          : `とてもいいね！${primaryCp.outcome.kanji}`;
+
+        const isSaved = Boolean(state.sst.savedCardId);
+
+        card.innerHTML = `
+          <div class="text-center mb-5">
+            <div class="inline-block px-5 py-1.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-base mb-2">
+              🎉 ${hira ? "いいワザを みつけたね！" : "いいワザを見つけたね！"}
+            </div>
+            <div class="mt-1">
+              <ul class="inline-flex flex-col items-start gap-2 text-left text-xl sm:text-2xl font-extrabold text-emerald-800 bg-emerald-50/80 px-6 py-4 rounded-3xl border-2 border-emerald-200">
+                ${copingListHtml}
+              </ul>
+            </div>
+          </div>
+
+          <!-- ポジティブな結果の見える化 -->
+          <div class="bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-5 mb-5 flex items-start gap-3.5">
+            <span class="text-4xl shrink-0">🌈</span>
+            <div class="flex-1">
+              <p class="text-sm font-extrabold text-emerald-700 mb-1">${hira ? "この ワザを つかうと…" : "このワザを使うと…"}</p>
+              <p class="text-lg sm:text-xl font-extrabold text-emerald-950 leading-relaxed">${primaryCp.outcome[state.lang]}</p>
+            </div>
+            <button onclick="speakText('${praiseText}')" class="btn-push w-12 h-12 rounded-2xl bg-white border-2 border-b-4 border-emerald-300 text-2xl shrink-0">🔊</button>
+          </div>
+
+          <!-- 伝える言葉の練習 -->
+          <div class="bg-sky-50 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 mb-5">
+            <p class="text-sm sm:text-base font-extrabold text-sky-800 mb-2">💬 ${hira ? "こえに だして れんしゅうしてみよう！" : "声に出して練習してみよう！"}</p>
+            <p class="text-lg sm:text-xl font-extrabold text-sky-950 bg-white px-4 py-3.5 rounded-2xl border border-sky-200 text-center">
+              ${primaryCp.phrase[state.lang]}
+            </p>
+          </div>
+
+          <!-- 名前入力（PDF・印刷用） ＆ まとめ確認 -->
+          <div class="bg-slate-50 rounded-2xl p-4 border-2 border-slate-200 mb-6 space-y-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <label class="text-sm sm:text-base font-extrabold text-slate-700">✏️ ${hira ? "なまえ（PDF・いんさつに でるよ）：" : "名前（PDF・印刷に出るよ）："}</label>
+              <input type="text" value="${escapeHtml(state.userName)}" oninput="saveUserName(this.value)"
+                class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white text-base font-extrabold text-slate-800 focus:outline-none focus:border-teal-500"
+                placeholder="${hira ? "かかなくてもOK" : "書かなくてもOK"}">
+            </div>
+            <div class="text-sm sm:text-base font-bold text-slate-700 space-y-1 pt-2 border-t border-slate-200">
+              <p>😊 ${hira ? "きもち：" : "気持ち："}${em.name[state.lang]}（レベル ${state.sst.level}）</p>
+              <p>🔍 ${hira ? "ついしちゃうこと：" : "ついしてしまうこと："}${habitLabels.length ? escapeHtml(habitLabels.join("、")) : "―"}</p>
+            </div>
+          </div>
+
+          <!-- 保存前：保存ボタン / 保存後：即時PDF保存＆先生用印刷ボタン -->
+          ${!isSaved ? `
+            <div class="flex flex-col sm:flex-row justify-between gap-3">
+              <button onclick="goSstStep(3)" class="btn-push min-h-[58px] px-7 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-lg border-2 border-b-4 border-slate-300">
+                ⬅️ ${hira ? "ワザを かえる" : "ワザを変える"}
+              </button>
+              <button onclick="saveOmamoriCard()" class="btn-push min-h-[60px] px-9 py-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xl border-b-4 border-teal-800 shadow-md">
+                📘 ${hira ? "おまもりカードに ほぞん！" : "おまもりカードに保存！"}
+              </button>
+            </div>
+          ` : `
+            <div class="bg-teal-50 border-2 border-teal-300 rounded-3xl p-5 space-y-4 text-center">
+              <p class="text-lg sm:text-xl font-extrabold text-teal-900">
+                ✅ ${hira ? "おまもりカードに ほぞん したよ！すぐ PDFや いんさつも できるよ" : "おまもりカードに保存したよ！すぐPDFや印刷もできるよ"}
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="downloadSingleOmamoriPDF('${state.sst.savedCardId}')"
+                  class="btn-push min-h-[60px] px-6 py-3.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-lg border-b-4 border-teal-800 shadow-md flex items-center justify-center gap-2">
+                  <span>📄</span><span>${hira ? "PDFで ほぞん" : "PDFで保存"}</span>
+                </button>
+                <button onclick="printSingleOmamori('${state.sst.savedCardId}')"
+                  class="btn-push min-h-[60px] px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-lg border-b-4 border-sky-800 shadow-md flex items-center justify-center gap-2">
+                  <span>🖨️</span><span>${hira ? "せんせい用 いんさつ" : "先生用 印刷"}</span>
+                </button>
+              </div>
+              <div class="flex flex-col sm:flex-row justify-center gap-3 pt-1">
+                <button onclick="finishSstToOmamori()"
+                  class="btn-push min-h-[52px] px-6 py-3 rounded-2xl bg-white hover:bg-slate-50 text-teal-800 font-extrabold text-base border-2 border-b-4 border-teal-300">
+                  📘 ${hira ? "おまもり いちらんを みる" : "おまもり一覧を見る"}
+                </button>
+                <button onclick="exitSstWizard()"
+                  class="btn-push min-h-[52px] px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-base border-2 border-b-4 border-slate-300">
+                  🎯 ${hira ? "ほかの ばめんを れんしゅう" : "ほかの場面を練習"}
+                </button>
+              </div>
+            </div>
+          `}
+        `;
+      }
+    }
+
+    function renderCopingOptionBtn(cp) {
+      const sel = state.sst.copingIds.includes(cp.id);
+      return `
+        <button type="button" onclick="toggleSstCoping('${cp.id}')"
+          class="btn-push min-h-[80px] p-4 rounded-3xl flex items-center gap-4 text-left ${
+            sel
+              ? "bg-teal-600 border-4 border-teal-800 text-white shadow-md"
+              : "bg-white border-2 border-b-4 border-slate-300 hover:border-teal-400 text-slate-800 shadow-sm"
+          }">
+          <span class="text-4xl shrink-0">${cp.emoji}</span>
+          <span class="text-base sm:text-lg font-extrabold flex-1 leading-snug">${cp[state.lang]}</span>
+          <span class="text-2xl font-extrabold">${sel ? "✓" : ""}</span>
+        </button>
+      `;
+    }
+
+    function selectSstEmotion(id) {
+      state.sst.emotionId = id;
+      renderWizardStep();
+    }
+
+    function updateSstLevel(val) {
+      state.sst.level = parseInt(val, 10);
+      renderWizardStep();
+    }
+
+    function toggleSstHabit(id) {
+      const idx = state.sst.habits.indexOf(id);
+      if (idx > -1) state.sst.habits.splice(idx, 1);
+      else state.sst.habits.push(id);
+      renderWizardStep();
+    }
+
+    function toggleSstCoping(id) {
+      const idx = state.sst.copingIds.indexOf(id);
+      if (idx > -1) {
+        state.sst.copingIds.splice(idx, 1);
+      } else {
+        if (state.sst.copingIds.length >= 3) {
+          showToast(state.lang === "hira" ? "ワザは 3つまで えらべるよ！" : "ワザは3つまで選べるよ！");
+          return;
+        }
+        state.sst.copingIds.push(id);
+      }
+      renderWizardStep();
+    }
+
+    function goSstStep(stepNum) {
+      state.sst.step = stepNum;
+      renderWizardStep();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function nextSstStep(nextNum) {
+      if (nextNum === 2 && !state.sst.emotionId) {
+        showToast(state.lang === "hira" ? "きもちの えを 1つ えらんでね！" : "気持ちのイラストを1つ選んでね！");
+        return;
+      }
+      if (nextNum === 4 && state.sst.copingIds.length === 0 && !state.sst.customCoping.trim()) {
+        showToast(state.lang === "hira" ? "いいワザを 1つ以上 えらんでね！" : "いいワザを1つ以上選んでね！");
+        return;
+      }
+      goSstStep(nextNum);
+    }
+
+    function saveOmamoriCard() {
+      const cardId = "omamori_" + Date.now();
+      const newCard = {
+        id: cardId,
+        createdAt: new Date().toLocaleDateString("ja-JP"),
+        sceneId: state.sst.sceneId,
+        emotionId: state.sst.emotionId,
+        level: state.sst.level,
+        habits: [...state.sst.habits],
+        customHabit: state.sst.customHabit.trim(),
+        copingIds: [...state.sst.copingIds],
+        customCoping: state.sst.customCoping.trim(),
+        stars: 0
+      };
+      state.omamoriList.unshift(newCard);
+      state.sst.savedCardId = cardId;
+      persistData();
+      showToast(state.lang === "hira" ? "🎉 おまもりカードに ほぞんしたよ！" : "🎉 おまもりカードに保存したよ！");
+      renderWizardStep();
+    }
+
+    function finishSstToOmamori() {
+      state.sst.active = false;
+      document.getElementById("sstWizardView").classList.add("hidden");
+      document.getElementById("sstSceneSelectView").classList.remove("hidden");
+      switchMainTab(3);
+    }
+
+    /* ============================================================
+     * 9. TAB 3: わたしの おまもりカード（一覧・星スタンプ・削除）
+     * ============================================================ */
+    function getCardDetails(item) {
+      const sc = SST_SCENES.find(s => s.id === item.sceneId) || SST_SCENES[0];
+      const em = EMOTIONS.find(e => e.id === item.emotionId) || EMOTIONS[0];
+      const ids = Array.isArray(item.copingIds) && item.copingIds.length
+        ? item.copingIds
+        : (item.copingId ? [item.copingId] : []);
+      const copings = ids.map(id => COPING_SKILLS.find(c => c.id === id)).filter(Boolean);
+      const primaryCp = copings[0] || COPING_SKILLS[0];
+
+      const habitLabels = (item.habits || []).map(hid => {
+        const f = HABITS.find(h => h.id === hid);
+        return f ? f[state.lang] : "";
+      }).filter(Boolean);
+      if (item.customHabit) habitLabels.push(item.customHabit);
+
+      const copingTexts = copings.map(c => `${c.emoji} ${c[state.lang]}`);
+      if (item.customCoping) copingTexts.push(`✨ ${item.customCoping}`);
+
+      return { sc, em, copings, primaryCp, habitLabels, copingTexts };
+    }
+
+    function renderOmamoriList() {
+      const listEl = document.getElementById("omamoriList");
+      const hira = state.lang === "hira";
+
+      if (state.omamoriList.length === 0) {
+        listEl.innerHTML = `
+          <div class="md:col-span-2 bg-white rounded-3xl p-8 border-2 border-dashed border-teal-300 text-center space-y-4">
+            <div class="text-5xl">📘</div>
+            <p class="text-lg sm:text-xl font-extrabold text-slate-700">
+              ${hira ? "まだ おまもりカードが ないよ" : "まだおまもりカードがないよ"}
+            </p>
+            <p class="text-sm sm:text-base font-bold text-slate-500">
+              ${hira ? "「SSTれんしゅう」で じぶんだけの いいワザを つくってみよう！" : "「SST練習」で自分だけのいいワザを作ってみよう！"}
+            </p>
+            <button onclick="switchMainTab(2)"
+              class="btn-push min-h-[54px] px-7 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-lg border-b-4 border-teal-800">
+              🎯 ${hira ? "SSTれんしゅうを はじめる" : "SST練習を始める"}
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      state.omamoriList.forEach(item => {
+        const { sc, em, copingTexts } = getCardDetails(item);
+        const stars = item.stars || 0;
+
+        // できたねハンコ（最大6枠表示、7回以上は数字バッジ併記）
+        const hankoSlots = Array.from({ length: 6 }, (_, idx) => {
+          const stamped = idx < stars;
+          return `
+            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border-2 ${
+              stamped
+                ? "border-rose-500 bg-rose-50 text-rose-600 font-extrabold text-[11px] -rotate-12 shadow-sm"
+                : "border-dashed border-amber-300 bg-white text-slate-300 text-xs font-bold"
+            }">
+              ${stamped ? "できた!" : idx + 1}
+            </div>
+          `;
+        }).join("");
+
+        const card = document.createElement("div");
+        card.className = `rounded-3xl p-5 border-2 ${em.border} bg-white shadow-sm space-y-4`;
+        card.innerHTML = `
+          <!-- 場面 ＆ きもち（シンプル表示） -->
+          <div class="flex items-center justify-between gap-3 border-b-2 border-slate-100 pb-3">
+            <div class="flex items-center gap-3">
+              <div class="shrink-0">${getEmotionSVG(em.id, "w-16 h-16")}</div>
+              <div>
+                <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 leading-snug">${sc.title[state.lang]}</h3>
+                <span class="inline-block mt-1 px-3 py-0.5 rounded-full text-xs sm:text-sm font-extrabold ${em.badge}">
+                  ${em.name[state.lang]}（Lv.${item.level}）
+                </span>
+              </div>
+            </div>
+            <button onclick="openDeleteModal('${item.id}')"
+              class="no-print btn-push p-2.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xl"
+              aria-label="けす">🗑️</button>
+          </div>
+
+          <!-- わたしの いいワザ（主役として大きく表示） -->
+          <div class="bg-emerald-50 rounded-2xl p-4 border-2 border-emerald-400 space-y-2">
+            <p class="text-xs sm:text-sm font-extrabold text-emerald-800">
+              ✨ ${hira ? "わたしの いいワザ" : "わたしのいいワザ"}
+            </p>
+            <div class="space-y-2 text-lg sm:text-xl font-extrabold text-emerald-950">
+              ${copingTexts.map(t => `<p>${escapeHtml(t)}</p>`).join("")}
+            </div>
+          </div>
+
+          <!-- できたね！ハンコ欄 -->
+          <div class="bg-amber-50/80 rounded-2xl p-3.5 border-2 border-amber-200 space-y-3 no-print">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm sm:text-base font-extrabold text-amber-900">
+                💮 ${hira ? "できたね！ハンコ" : "できたね！ハンコ"}（${stars}${hira ? "かい" : "回"}）
+              </span>
+              <button onclick="addStar('${item.id}')"
+                class="btn-push px-4 py-2 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm border-b-4 border-rose-700 shadow-sm">
+                💮 ${hira ? "ハンコを おす！" : "ハンコを押す！"}
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              ${hankoSlots}
+            </div>
+          </div>
+
+          <!-- A5 PDF保存 ＆ 印刷ボタン -->
+          <div class="grid grid-cols-2 gap-2.5 pt-1 no-print">
+            <button onclick="downloadSingleOmamoriPDF('${item.id}')"
+              class="btn-push min-h-[48px] px-3 py-2.5 rounded-2xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-extrabold text-sm sm:text-base border-2 border-b-4 border-teal-300 flex items-center justify-center gap-1.5">
+              <span>📄</span><span>${hira ? "A5 PDFほぞん" : "A5 PDF保存"}</span>
+            </button>
+            <button onclick="printSingleOmamori('${item.id}')"
+              class="btn-push min-h-[48px] px-3 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-800 font-extrabold text-sm sm:text-base border-2 border-b-4 border-sky-300 flex items-center justify-center gap-1.5">
+              <span>🖨️</span><span>${hira ? "A5 いんさつ" : "A5 印刷"}</span>
+            </button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function addStar(id) {
+      const item = state.omamoriList.find(o => o.id === id);
+      if (!item) return;
+      item.stars = (item.stars || 0) + 1;
+      persistData();
+      renderOmamoriList();
+      showToast(state.lang === "hira" ? "💮 できたねハンコを おしたよ！" : "💮 できたねハンコを押したよ！");
+    }
+
+    function addStar(id) {
+      const item = state.omamoriList.find(o => o.id === id);
+      if (!item) return;
+      item.stars = (item.stars || 0) + 1;
+      persistData();
+      renderOmamoriList();
+      showToast(state.lang === "hira" ? "🌟 すごい！よく がんばったね！" : "🌟 すごい！よくがんばったね！");
+    }
+
+    function openDeleteModal(id) {
+      state.deleteTargetId = id;
+      document.getElementById("deleteModalTitle").textContent =
+        state.lang === "hira" ? "この おまもりカードを けしますか？" : "このおまもりカードを消しますか？";
+      document.getElementById("deleteModal").classList.remove("hidden");
+    }
+
+    function closeDeleteModal() {
+      state.deleteTargetId = null;
+      document.getElementById("deleteModal").classList.add("hidden");
+    }
+
+    function confirmDeleteCard() {
+      if (!state.deleteTargetId) return;
+      state.omamoriList = state.omamoriList.filter(o => o.id !== state.deleteTargetId);
+      persistData();
+      closeDeleteModal();
+      renderOmamoriList();
+      showToast(state.lang === "hira" ? "カードを けしました" : "カードを削除しました");
+    }
+
+    /* ============================================================
+     * 10. 日本語文字化けなし A5サイズPDF生成（Canvas描画 → jsPDF）
+     * ============================================================ */
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
+      let line = "";
+      let currY = y;
+      for (let i = 0; i < text.length; i++) {
+        const testLine = line + text[i];
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line, x, currY);
+          line = text[i];
+          currY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, x, currY);
+        currY += lineHeight;
+      }
+      return currY;
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r, fill, stroke, lineWidth = 4, dash = []) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.setLineDash(dash);
+        ctx.lineWidth = lineWidth;
+        ctx.strokeStyle = stroke;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawHankoCircle(ctx, cx, cy, r, stamped, num) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      if (stamped) {
+        // 赤い「できた！」ハンコ風
+        ctx.fillStyle = "#FFF1F2";
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#E11D48";
+        ctx.stroke();
+
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.18);
+        ctx.fillStyle = "#E11D48";
+        ctx.font = "800 26px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("できた!", 0, 2);
+      } else {
+        // 先生や自分でハンコ・シールを押せる白丸枠
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fill();
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "#F59E0B";
+        ctx.stroke();
+
+        ctx.fillStyle = "#CBD5E1";
+        ctx.font = "800 26px 'M PLUS Rounded 1c', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(num), cx, cy + 2);
+      }
+      ctx.restore();
+    }
+
+    function renderCardToA5Canvas(item) {
+      // A5縦（148mm × 210mm）の高解像度比率
+      const canvas = document.createElement("canvas");
+      canvas.width = 874;
+      canvas.height = 1240;
+      const ctx = canvas.getContext("2d");
+      const hira = state.lang === "hira";
+      const { sc, em, copingTexts } = getCardDetails(item);
+      const stars = item.stars || 0;
+
+      // 白背景
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 切り取り線（A5枠）
+      drawRoundedRect(ctx, 32, 32, 810, 1176, 30, "#FFFFFF", "#94A3B8", 4, [14, 10]);
+      ctx.font = "bold 20px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif";
+      ctx.fillStyle = "#64748B";
+      ctx.fillText("✂️ きりとりせん（A5サイズ）", 60, 68);
+
+      // パステルメイン枠
+      drawRoundedRect(ctx, 56, 84, 762, 1100, 28, "#F8FAFC", "#14B8A6", 6);
+
+      // ヘッダー（タイトル ＆ なまえ）
+      drawRoundedRect(ctx, 82, 108, 710, 128, 22, "#CCFBF1", "#2DD4BF", 3);
+      ctx.fillStyle = "#0F766E";
+      ctx.font = "800 40px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif";
+      ctx.fillText(hira ? "🌱 わたしの おまもり" : "🌱 わたしのおまもり", 112, 164);
+
+      ctx.fillStyle = "#1E293B";
+      ctx.font = "bold 26px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif";
+      const nameStr = state.userName ? state.userName : "＿＿＿＿＿＿＿";
+      ctx.fillText(`${hira ? "なまえ" : "名前"}：${nameStr}`, 114, 214);
+
+      // こんなとき（場面 ＆ きもちをスッキリ1枠に）
+      drawRoundedRect(ctx, 82, 258, 710, 178, 22, "#FFFBEB", "#F59E0B", 4);
+      ctx.fillStyle = "#B45309";
+      ctx.font = "800 24px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif";
+      ctx.fillText(hira ? "📌 こんなとき" : "📌 こんなとき", 112, 298);
+
+      ctx.fillStyle = "#1E293B";
+      ctx.font = "800 34px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif";
+      drawWrappedText(ctx, sc.title[state.lang], 112, 348, 650, 44);
+
+      ctx.fillStyle = "#BE123C";
+      ctx.font = "800 26px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif";
+      ctx.fillText(`😊 ${em.name[state.lang]}（レベル ${item.level} / 5）`, 112, 412);
+
+      // わたしの いいワザ（主役・大きく見やすく）
+      drawRoundedRect(ctx, 82, 460, 710, 360, 26, "#ECFDF5", "#10B981", 6);
+      ctx.fillStyle = "#047857";
+      ctx.font = "800 28px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif";
+      ctx.fillText(hira ? "✨ わたしの いいワザ" : "✨ わたしのいいワザ", 112, 510);
+
+      ctx.fillStyle = "#064E3B";
+      const wazaCount = copingTexts.slice(0, 3).length;
+      ctx.font = wazaCount === 1
+        ? "800 42px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif"
+        : "800 34px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif";
+      let wy = wazaCount === 1 ? 610 : 576;
+      const lh = wazaCount === 1 ? 58 : 48;
+      copingTexts.slice(0, 3).forEach(txt => {
+        wy = drawWrappedText(ctx, txt, 114, wy, 646, lh);
+        wy += 16;
+      });
+
+      // できたね！ハンコ欄（大きく6枠：実際のハンコやシールも押せるサイズ）
+      drawRoundedRect(ctx, 82, 846, 710, 310, 26, "#FFFBEB", "#FBBF24", 5);
+      ctx.fillStyle = "#92400E";
+      ctx.font = "800 30px 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif";
+      ctx.fillText(hira ? "💮 できたね！ハンコ" : "💮 できたね！ハンコ", 112, 898);
+
+      // 3列 × 2段 = 6個の大きな丸枠（半径52px）
+      for (let i = 0; i < 6; i++) {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        const cx = 210 + col * 227;
+        const cy = 968 + row * 124;
+        drawHankoCircle(ctx, cx, cy, 50, i < stars, i + 1);
+      }
+
+      return canvas;
+    }
+
+    function exportCardsToPDF(items, filename) {
+      if (!items || items.length === 0) {
+        showToast(state.lang === "hira" ? "まだ カードが ありません" : "まだカードがありません");
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast(state.lang === "hira" ? "いんさつがめんから PDFほぞん してね" : "印刷画面からPDF保存してください");
+        renderPrintAreaAndPrint(items);
+        return;
+      }
+      try {
+        const { jsPDF } = window.jspdf;
+        // A5縦（148mm × 210mm）で生成
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a5" });
+        items.forEach((item, idx) => {
+          if (idx > 0) doc.addPage("a5", "portrait");
+          const canvas = renderCardToA5Canvas(item);
+          const imgData = canvas.toDataURL("image/png");
+          doc.addImage(imgData, "PNG", 0, 0, 148, 210);
+        });
+        doc.save(filename);
+        showToast(state.lang === "hira" ? "📄 A5サイズのPDFを ほぞん したよ！" : "📄 A5サイズのPDFを保存しました！");
+      } catch (e) {
+        console.error("PDF export error:", e);
+        renderPrintAreaAndPrint(items);
+      }
+    }
+
+    function downloadSingleOmamoriPDF(id) {
+      const item = state.omamoriList.find(o => o.id === id);
+      if (item) exportCardsToPDF([item], "omamori_card_A5.pdf");
+    }
+
+    function downloadAllOmamoriPDF() {
+      exportCardsToPDF(state.omamoriList, "omamori_cards_A5_all.pdf");
+    }
+
+    /* ============================================================
+     * 11. 先生向けA5印刷レイアウト ＆ テキストコピー
+     * ============================================================ */
+    function renderPrintAreaAndPrint(items) {
+      if (!items || items.length === 0) {
+        showToast(state.lang === "hira" ? "まだ カードが ありません" : "まだカードがありません");
+        return;
+      }
+      const hira = state.lang === "hira";
+      const printEl = document.getElementById("printArea");
+      printEl.innerHTML = items.map(item => {
+        const { sc, em, copingTexts } = getCardDetails(item);
+        const stars = item.stars || 0;
+        const hankoHtml = Array.from({ length: 6 }, (_, i) => {
+          const stamped = i < stars;
+          return `
+            <div style="width:26mm; height:26mm; border-radius:50%; margin:0 auto; display:flex; align-items:center; justify-content:center; font-weight:800; ${
+              stamped
+                ? "border:3px solid #e11d48; background:#fff1f2; color:#e11d48; font-size:15px; transform:rotate(-10deg);"
+                : "border:2px dashed #f59e0b; background:#ffffff; color:#cbd5e1; font-size:16px;"
+            }">
+              ${stamped ? "できた!" : i + 1}
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="print-cut-card">
+            <div>
+              <div style="font-size:11px; color:#64748b; font-weight:bold; margin-bottom:6px;">✂️ きりとりせん（A5サイズ）</div>
+              <div style="background:#ccfbf1; border:2px solid #2dd4bf; border-radius:14px; padding:10px 14px; margin-bottom:12px;">
+                <div style="font-size:21px; font-weight:800; color:#0f766e;">🌱 ${hira ? "わたしの おまもり" : "わたしのおまもり"}</div>
+                <div style="font-size:14px; font-weight:bold; color:#1e293b; margin-top:4px;">
+                  ${hira ? "なまえ" : "名前"}：${escapeHtml(state.userName) || "＿＿＿＿＿＿＿＿"}
+                </div>
+              </div>
+
+              <div style="background:#fffbeb; border:2px solid #f59e0b; border-radius:14px; padding:10px 14px; margin-bottom:12px;">
+                <div style="font-size:12px; font-weight:800; color:#b45309;">📌 こんなとき</div>
+                <div style="font-size:18px; font-weight:800; color:#1e293b; margin-top:2px;">${sc.title[state.lang]}</div>
+                <div style="font-size:14px; font-weight:800; color:#be123c; margin-top:4px;">😊 ${em.name[state.lang]}（レベル ${item.level} / 5）</div>
+              </div>
+
+              <div style="background:#ecfdf5; border:3px solid #10b981; border-radius:16px; padding:14px; margin-bottom:12px; min-height:46mm;">
+                <div style="font-size:14px; font-weight:800; color:#047857; margin-bottom:8px;">✨ ${hira ? "わたしの いいワザ" : "わたしのいいワザ"}</div>
+                <div style="font-size:20px; font-weight:800; color:#064e3b; line-height:1.5;">
+                  ${copingTexts.slice(0, 3).map(t => `<div style="margin-bottom:6px;">${escapeHtml(t)}</div>`).join("")}
+                </div>
+              </div>
+            </div>
+
+            <div style="background:#fffbeb; border:2.5px solid #fbbf24; border-radius:16px; padding:12px;">
+              <div style="font-size:15px; font-weight:800; color:#92400e; margin-bottom:10px;">💮 できたね！ハンコ</div>
+              <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+                ${hankoHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      window.print();
+    }
+
+    function printSingleOmamori(id) {
+      const item = state.omamoriList.find(o => o.id === id);
+      if (item) renderPrintAreaAndPrint([item]);
+    }
+
+    function printAllOmamori() {
+      renderPrintAreaAndPrint(state.omamoriList);
+    }
+
+    function copyTorisetsuText() {
+      if (state.omamoriList.length === 0) {
+        showToast(state.lang === "hira" ? "まだ カードが ありません" : "まだカードがありません");
+        return;
+      }
+      const lines = [`【わたしのおまもりカード】${state.userName ? " なまえ：" + state.userName : ""}`, "------------------------"];
+      state.omamoriList.forEach((item, idx) => {
+        const { sc, em, primaryCp, copingTexts } = getCardDetails(item);
+        lines.push(`${idx + 1}. 場面：${sc.title[state.lang]}`);
+        lines.push(`  ・気持ち：${em.name[state.lang]}（レベル${item.level}）`);
+        lines.push(`  ・いいワザ：${copingTexts.join(" / ")}`);
+        lines.push(`  ・ことば：${primaryCp.phrase[state.lang]}`);
+        lines.push(`  ・できた回数：${item.stars || 0}回\n`);
+      });
+
+      const ta = document.createElement("textarea");
+      ta.value = lines.join("\n");
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(state.lang === "hira" ? "📋 コピーしたよ！" : "📋 コピーしました！");
+      } catch (e) {
+        showToast("コピーに失敗しました");
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* ============================================================
+     * 12. 深呼吸ガイドタイマー（吸う4秒・止める2秒・吐く6秒 × 3回）
+     * ============================================================ */
+    let breathActive = false;
+    let breathTimer = null;
+
+    function openBreathModal() {
+      document.getElementById("breathModal").classList.remove("hidden");
+      resetBreathUI();
+    }
+
+    function closeBreathModal() {
+      breathActive = false;
+      clearTimeout(breathTimer);
+      document.getElementById("breathModal").classList.add("hidden");
+    }
+
+    function resetBreathUI() {
+      breathActive = false;
+      clearTimeout(breathTimer);
+      const circle = document.getElementById("breathCircle");
+      circle.style.transitionDuration = "0.4s";
+      circle.style.transform = "scale(1)";
+      circle.className = "breath-circle w-28 h-28 rounded-full bg-sky-200 flex items-center justify-center shadow-inner";
+      document.getElementById("breathInstruction").textContent =
+        state.lang === "hira" ? "スタートを おしてね" : "スタートを押してね";
+      document.getElementById("breathCount").textContent = "0 / 3 かい";
+      document.getElementById("breathStartBtn").disabled = false;
+      document.getElementById("breathStartBtn").classList.remove("opacity-50");
+    }
+
+    function startBreathing() {
+      if (breathActive) return;
+      breathActive = true;
+      const startBtn = document.getElementById("breathStartBtn");
+      startBtn.disabled = true;
+      startBtn.classList.add("opacity-50");
+
+      let cycle = 0;
+      const circle = document.getElementById("breathCircle");
+      const inst = document.getElementById("breathInstruction");
+      const countEl = document.getElementById("breathCount");
+
+      function nextPhase() {
+        if (!breathActive) return;
+        if (cycle >= 3) {
+          inst.textContent = state.lang === "hira" ? "✨ よく できたね！おちついたかな？" : "✨ よくできたね！落ち着いたかな？";
+          circle.style.transitionDuration = "0.6s";
+          circle.style.transform = "scale(1.1)";
+          circle.className = "breath-circle w-28 h-28 rounded-full bg-emerald-200 flex items-center justify-center shadow-md";
+          breathActive = false;
+          startBtn.disabled = false;
+          startBtn.classList.remove("opacity-50");
+          return;
+        }
+
+        // 1. 吸う（4秒）
+        inst.textContent = state.lang === "hira" ? "すって〜 (4びょう)" : "吸って〜 (4秒)";
+        circle.style.transitionDuration = "4s";
+        circle.style.transform = "scale(1.65)";
+        circle.className = "breath-circle w-28 h-28 rounded-full bg-sky-300 flex items-center justify-center shadow-md";
+
+        breathTimer = setTimeout(() => {
+          if (!breathActive) return;
+          // 2. 止める（2秒）
+          inst.textContent = state.lang === "hira" ? "とめて… (2びょう)" : "止めて… (2秒)";
+          circle.className = "breath-circle w-28 h-28 rounded-full bg-indigo-200 flex items-center justify-center shadow-md";
+
+          breathTimer = setTimeout(() => {
+            if (!breathActive) return;
+            // 3. 吐く（6秒）
+            inst.textContent = state.lang === "hira" ? "はいて〜 (6びょう)" : "吐いて〜 (6秒)";
+            circle.style.transitionDuration = "6s";
+            circle.style.transform = "scale(0.9)";
+            circle.className = "breath-circle w-28 h-28 rounded-full bg-teal-200 flex items-center justify-center shadow-inner";
+
+            breathTimer = setTimeout(() => {
+              if (!breathActive) return;
+              cycle++;
+              countEl.textContent = `${cycle} / 3 かい`;
+              nextPhase();
+            }, 6000);
+          }, 2000);
+        }, 4000);
+      }
+      nextPhase();
+    }
+
+    /* ============================================================
+     * 13. 初期化
+     * ============================================================ */
+    function renderAll() {
+      renderEmotionTab();
+      renderSceneSelectGrid();
+      if (state.sst.active) renderWizardStep();
+      renderOmamoriList();
+      updateOmamoriBadge();
+    }
+
+    window.onload = function () {
+      loadPersistedData();
+      applyI18n();
+      renderAll();
+      switchMainTab(1);
+    };
+  </script>
+</body>
+</html>
